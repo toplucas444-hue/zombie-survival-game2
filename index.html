@@ -1,0 +1,2179 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sobrevivência Zumbi - TWD</title>
+    <style>
+        :root {
+            --zombie-green: #2a9d8f;
+            --blood-red: #e63946;
+            --dark-bg: #1d3557;
+            --light-bg: #f1faee;
+            --warning: #e9c46a;
+            --safe: #457b9d;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Courier New', monospace;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            color: #f1f1f1;
+            min-height: 100vh;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+        
+        /* Telas modais */
+        .modal-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        
+        .modal-container {
+            background: var(--dark-bg);
+            padding: 40px;
+            border-radius: 10px;
+            border: 3px solid var(--blood-red);
+            text-align: center;
+            max-width: 500px;
+            width: 90%;
+        }
+        
+        .modal-container h1 {
+            color: var(--blood-red);
+            margin-bottom: 20px;
+            font-size: 2.5rem;
+        }
+        
+        .modal-input {
+            padding: 15px;
+            font-size: 1.2rem;
+            width: 100%;
+            margin: 10px 0;
+            background: #000;
+            color: #0f0;
+            border: 2px solid var(--zombie-green);
+            text-align: center;
+        }
+        
+        .modal-btn {
+            padding: 12px 30px;
+            background: var(--blood-red);
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-size: 1.2rem;
+            margin-top: 10px;
+            transition: all 0.3s;
+        }
+        
+        .modal-btn:hover {
+            background: #ff4757;
+            transform: scale(1.05);
+        }
+        
+        .modal-hint {
+            color: var(--warning);
+            font-size: 0.9rem;
+            margin-top: 10px;
+            opacity: 0.8;
+        }
+        
+        .player-name-inputs {
+            max-height: 300px;
+            overflow-y: auto;
+            margin: 20px 0;
+        }
+        
+        /* Container principal */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: none;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: rgba(29, 53, 87, 0.8);
+            border-radius: 10px;
+            border: 2px solid var(--blood-red);
+        }
+        
+        h1 {
+            color: var(--blood-red);
+            font-size: 2.8rem;
+            margin-bottom: 10px;
+            text-shadow: 0 0 10px rgba(230, 57, 70, 0.5);
+        }
+        
+        .game-title {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .status-bar {
+            display: flex;
+            justify-content: space-around;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .stat {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.2rem;
+        }
+        
+        .stat-icon {
+            font-size: 1.8rem;
+        }
+        
+        /* Layout do jogo - REORGANIZADO */
+        .game-container {
+            display: grid;
+            grid-template-rows: auto 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        /* Container superior com controles e log */
+        .top-container {
+            display: grid;
+            grid-template-columns: 400px 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        @media (max-width: 1100px) {
+            .top-container {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        /* Mapa na base */
+        .map-container {
+            background: rgba(0, 0, 0, 0.7);
+            padding: 20px;
+            border-radius: 10px;
+            border: 3px solid var(--zombie-green);
+            min-height: 600px;
+        }
+        
+        .map-grid {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            grid-template-rows: repeat(8, 1fr);
+            gap: 4px;
+            aspect-ratio: 1/1;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        
+        .map-cell {
+            background: #2c3e50;
+            border: 1px solid #34495e;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+        }
+        
+        .map-cell:hover {
+            transform: scale(1.05);
+            z-index: 2;
+        }
+        
+        .map-cell.player1 {
+            background: #3498db;
+            border-color: #fff;
+        }
+        
+        .map-cell.player2 {
+            background: #9b59b6;
+            border-color: #fff;
+        }
+        
+        .map-cell.player3 {
+            background: #e74c3c;
+            border-color: #fff;
+        }
+        
+        .map-cell.player4 {
+            background: #2ecc71;
+            border-color: #fff;
+        }
+        
+        .map-cell.player5 {
+            background: #f39c12;
+            border-color: #fff;
+        }
+        
+        .map-cell.player6 {
+            background: #1abc9c;
+            border-color: #fff;
+        }
+        
+        .map-cell.zombie {
+            background: var(--zombie-green);
+            border-color: #fff;
+        }
+        
+        .map-cell.item {
+            background: var(--warning);
+            border-color: #fff;
+        }
+        
+        .map-cell.remedio {
+            background: #9d4edd;
+            border-color: #fff;
+        }
+        
+        .map-cell.barulho {
+            background: #ff6d00;
+            border-color: #fff;
+        }
+        
+        .cell-content {
+            font-size: 1.5rem;
+        }
+        
+        /* Painel de controle */
+        .control-panel {
+            background: rgba(29, 53, 87, 0.8);
+            padding: 20px;
+            border-radius: 10px;
+            border: 3px solid var(--warning);
+            height: fit-content;
+        }
+        
+        .panel-section {
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .panel-section h3 {
+            color: var(--warning);
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        /* Botões */
+        .movement-buttons {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 10px;
+            max-width: 200px;
+            margin: 0 auto;
+        }
+        
+        .movement-btn {
+            padding: 15px;
+            font-size: 1.5rem;
+            background: var(--dark-bg);
+            border: 2px solid var(--safe);
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .movement-btn:hover {
+            background: var(--safe);
+        }
+        
+        .movement-btn.center {
+            grid-column: 2;
+            grid-row: 2;
+            background: var(--blood-red);
+        }
+        
+        .action-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .action-btn {
+            flex: 1;
+            min-width: 120px;
+            padding: 12px;
+            background: var(--dark-bg);
+            border: 2px solid;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+        
+        .action-btn.combat {
+            border-color: var(--blood-red);
+        }
+        
+        .action-btn.combat:hover {
+            background: var(--blood-red);
+        }
+        
+        .action-btn.item {
+            border-color: var(--warning);
+        }
+        
+        .action-btn.item:hover {
+            background: var(--warning);
+            color: #000;
+        }
+        
+        .action-btn.trade {
+            border-color: var(--safe);
+        }
+        
+        .action-btn.trade:hover {
+            background: var(--safe);
+        }
+        
+        /* Log do jogo */
+        .game-log {
+            background: rgba(0, 0, 0, 0.8);
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid var(--zombie-green);
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        
+        .log-entry {
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            animation: fadeIn 0.5s;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .log-system {
+            color: var(--zombie-green);
+        }
+        
+        .log-narrator {
+            color: var(--warning);
+            font-style: italic;
+        }
+        
+        .log-danger {
+            color: var(--blood-red);
+            font-weight: bold;
+        }
+        
+        .log-success {
+            color: #4ade80;
+        }
+        
+        .log-item {
+            color: var(--warning);
+        }
+        
+        /* Modal de combate */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal-content {
+            background: var(--dark-bg);
+            padding: 30px;
+            border-radius: 10px;
+            border: 3px solid var(--blood-red);
+            max-width: 500px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        
+        .close-modal {
+            float: right;
+            font-size: 1.8rem;
+            cursor: pointer;
+            color: var(--blood-red);
+        }
+        
+        .dice-buttons {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin: 30px 0;
+        }
+        
+        .dice-btn {
+            padding: 20px;
+            font-size: 2rem;
+            background: white;
+            color: black;
+            border: 3px solid var(--warning);
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        
+        .dice-btn:hover {
+            background: var(--warning);
+            transform: scale(1.1);
+        }
+        
+        /* Inventário */
+        .inventory-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .inventory-slot {
+            background: rgba(0, 0, 0, 0.5);
+            border: 2px solid var(--warning);
+            aspect-ratio: 1/1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            cursor: pointer;
+        }
+        
+        .inventory-slot.empty {
+            opacity: 0.3;
+            border-style: dashed;
+        }
+        
+        /* Estatísticas do jogo */
+        .game-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .stat-card {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid;
+        }
+        
+        .stat-card.danger {
+            border-left-color: var(--blood-red);
+        }
+        
+        .stat-card.warning {
+            border-left-color: var(--warning);
+        }
+        
+        .stat-card.safe {
+            border-left-color: var(--safe);
+        }
+        
+        /* Jogadores */
+        .players-info {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .player-badge {
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .player-badge.active {
+            border: 2px solid #fff;
+            animation: pulse 2s infinite;
+        }
+        
+        /* Responsividade */
+        @media (max-width: 768px) {
+            .top-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .game-container {
+                grid-template-rows: auto auto;
+            }
+            
+            .map-container {
+                min-height: 400px;
+            }
+            
+            .game-log {
+                max-height: 300px !important;
+            }
+            
+            .movement-buttons {
+                max-width: 150px;
+            }
+            
+            .stat {
+                font-size: 1rem;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+        }
+        
+        /* Animações */
+        .pulse {
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        .shake {
+            animation: shake 0.5s;
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        
+        /* Botão de próximo jogador */
+        .next-player-btn {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a52);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 20px;
+            width: 100%;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        
+        .next-player-btn:hover {
+            background: linear-gradient(45deg, #ff4757, #ff3838);
+            transform: scale(1.02);
+        }
+        
+        /* Estilos para troca */
+        .trade-container {
+            margin-top: 20px;
+        }
+        
+        .trade-player {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+        
+        .trade-items {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .trade-item-btn {
+            padding: 8px 12px;
+            background: var(--dark-bg);
+            border: 1px solid var(--warning);
+            color: white;
+            cursor: pointer;
+            border-radius: 5px;
+        }
+        
+        .trade-item-btn:hover {
+            background: var(--warning);
+            color: black;
+        }
+        
+        .location-name {
+            font-size: 0.8rem;
+            position: absolute;
+            bottom: 2px;
+            right: 2px;
+            opacity: 0.7;
+        }
+    </style>
+</head>
+<body>
+    <!-- Tela de Senha -->
+    <div id="password-screen" class="modal-screen">
+        <div class="modal-container">
+            <h1>🧟‍♂️ SOBREVIVÊNCIA ZUMBI</h1>
+            <p>Digite a senha para acessar o jogo:</p>
+            <input type="password" id="password-input" class="modal-input" placeholder="Digite a senha...">
+            <button onclick="checkPassword()" class="modal-btn">
+                ENTRAR NO APOCALIPSE
+            </button>
+            <p class="modal-hint">Dica: A senha é o nome da série de zumbis mais famosa (3 letras)</p>
+        </div>
+    </div>
+
+    <!-- Tela de Número de Jogadores -->
+    <div id="players-screen" class="modal-screen" style="display: none;">
+        <div class="modal-container">
+            <h1>👥 NÚMERO DE JOGADORES</h1>
+            <p>Quantos jogadores vão participar? (1-6)</p>
+            <input type="number" id="players-input" class="modal-input" min="1" max="6" value="1">
+            <button onclick="askPlayerNames()" class="modal-btn">
+                PRÓXIMO
+            </button>
+        </div>
+    </div>
+
+    <!-- Tela de Nomes dos Jogadores -->
+    <div id="names-screen" class="modal-screen" style="display: none;">
+        <div class="modal-container">
+            <h1>👤 NOMES DOS JOGADORES</h1>
+            <p>Digite os nomes dos jogadores:</p>
+            <div class="player-name-inputs" id="player-name-inputs">
+                <!-- Inputs serão gerados aqui -->
+            </div>
+            <button onclick="setPlayerNames()" class="modal-btn">
+                INICIAR JOGO
+            </button>
+        </div>
+    </div>
+
+    <!-- Jogo Principal -->
+    <div class="container" id="game-container">
+        <header>
+            <div class="game-title">
+                <h1>🧟‍♂️ SOBREVIVÊNCIA ZUMBI - TWD</h1>
+                <div class="round-counter">
+                    <h3>Rodada: <span id="round-number">1</span> | <span id="current-player">Jogador 1</span></h3>
+                </div>
+            </div>
+            
+            <div class="status-bar">
+                <div class="stat">
+                    <span class="stat-icon">❤️</span>
+                    <span>Vidas: <span id="lives">3</span>/3</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-icon">⚔️</span>
+                    <span>Energia: <span id="energy">3</span>/3</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-icon">🔫</span>
+                    <span>Munição: <span id="ammo">0</span>/5</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-icon">💼</span>
+                    <span>Remédios: <span id="remedios">0</span>/4</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-icon">⚠️</span>
+                    <span>Perigo: <span id="danger">35</span>%</span>
+                </div>
+            </div>
+            
+            <div class="players-info" id="players-info">
+                <!-- Badges dos jogadores serão gerados aqui -->
+            </div>
+        </header>
+
+        <!-- CONTAINER SUPERIOR - Controles e Log -->
+        <div class="top-container">
+            <!-- Painel de Controle (lado esquerdo) -->
+            <div class="control-panel">
+                <div class="panel-section">
+                    <h3>🎮 CONTROLES - <span id="current-player-badge">Jogador 1</span></h3>
+                    <div class="movement-buttons">
+                        <button class="movement-btn" onclick="movePlayer('up-left')">↖</button>
+                        <button class="movement-btn" onclick="movePlayer('up')">↑</button>
+                        <button class="movement-btn" onclick="movePlayer('up-right')">↗</button>
+                        <button class="movement-btn" onclick="movePlayer('left')">←</button>
+                        <button class="movement-btn center" id="center-btn">👤</button>
+                        <button class="movement-btn" onclick="movePlayer('right')">→</button>
+                        <button class="movement-btn" onclick="movePlayer('down-left')">↙</button>
+                        <button class="movement-btn" onclick="movePlayer('down')">↓</button>
+                        <button class="movement-btn" onclick="movePlayer('down-right')">↘</button>
+                    </div>
+                    
+                    <div class="action-buttons">
+                        <button class="action-btn combat" onclick="startCombat()">⚔️ COMBATER</button>
+                        <button class="action-btn item" onclick="showInventory()">🎒 INVENTÁRIO</button>
+                        <button class="action-btn trade" onclick="showTrade()">🔄 TROCAR</button>
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <h3>🎒 INVENTÁRIO (6 slots)</h3>
+                    <div class="inventory-grid" id="inventory-grid">
+                        <!-- Slots serão gerados por JavaScript -->
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <h3>📊 ESTATÍSTICAS</h3>
+                    <div class="game-stats">
+                        <div class="stat-card danger">
+                            <h4>🧟 ZUMBIS ATIVOS</h4>
+                            <p id="zombie-count">22</p>
+                        </div>
+                        <div class="stat-card warning">
+                            <h4>🎁 ITENS NO MAPA</h4>
+                            <p id="item-count">26</p>
+                        </div>
+                        <div class="stat-card safe">
+                            <h4>🧪 REMÉDIOS RESTANTES</h4>
+                            <p id="remaining-remedios">4</p>
+                        </div>
+                        <div class="stat-card">
+                            <h4>🔊 FICHAS BARULHO</h4>
+                            <p id="noise-count">5</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <button class="next-player-btn" onclick="nextPlayer()">
+                    ⏭️ FINALIZAR TURNO - <span id="next-player-number">Jogador 1</span>
+                </button>
+            </div>
+
+            <!-- Log do Jogo (lado direito) -->
+            <div class="game-log" style="max-height: 500px;">
+                <h3 style="color: var(--warning); margin-bottom: 15px;">📜 NARRAÇÃO E LOG DO SISTEMA</h3>
+                <div id="game-log">
+                    <div class="log-entry log-system">[SISTEMA] Jogo iniciado. Mapa 8x8 gerado.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MAPA NA PARTE INFERIOR -->
+        <div class="map-container">
+            <h3 style="color: var(--zombie-green); text-align: center; margin-bottom: 20px;">
+                🗺️ MAPA 8x8 - CIDADE INFECTADA
+            </h3>
+            <div class="map-grid" id="map-grid">
+                <!-- Grid será gerado por JavaScript -->
+            </div>
+            <div style="text-align: center; margin-top: 20px;">
+                <p>Posição atual: <span id="player-position">A1</span> - <span id="location-name">Hospital Abandonado</span></p>
+                <p>Jogadores: <span id="active-players">1</span>/<span id="total-players">1</span></p>
+            </div>
+        </div>
+
+        <!-- Modal de Combate -->
+        <div class="modal" id="combat-modal">
+            <div class="modal-content">
+                <span class="close-modal" onclick="closeModal('combat-modal')">&times;</span>
+                <h3 style="color: var(--blood-red);">⚔️ COMBATE - <span id="combat-enemy-name">Zumbis da Padaria</span></h3>
+                <p style="margin-bottom: 20px;">Energia do ataque: <span id="enemy-energy">3</span></p>
+                
+                <div style="text-align: center; margin: 20px 0;">
+                    <p><span id="combat-player-name">Jogador 1</span> vs <span id="zombie-type-name">Zumbis da Padaria</span></p>
+                    <p>Escolha sua arma:</p>
+                    <div style="display: flex; gap: 10px; justify-content: center; margin-top: 15px;">
+                        <button onclick="selectWeapon('melee')" id="melee-btn" style="padding: 10px 20px; background: var(--dark-bg); border: 2px solid var(--warning); color: white; cursor: pointer;">
+                            🔪 ARMA BRANCA
+                        </button>
+                        <button onclick="selectWeapon('firearm')" id="firearm-btn" style="padding: 10px 20px; background: var(--dark-bg); border: 2px solid var(--blood-red); color: white; cursor: pointer;" disabled>
+                            🔫 ARMA DE FOGO
+                        </button>
+                    </div>
+                </div>
+                
+                <div style="text-align: center; margin: 20px 0;">
+                    <p>🎲 NARRADOR: Clique no número que saiu no dado físico:</p>
+                    <div class="dice-buttons" id="dice-buttons">
+                        <button class="dice-btn" onclick="setDiceResult(1)">1</button>
+                        <button class="dice-btn" onclick="setDiceResult(2)">2</button>
+                        <button class="dice-btn" onclick="setDiceResult(3)">3</button>
+                        <button class="dice-btn" onclick="setDiceResult(4)">4</button>
+                        <button class="dice-btn" onclick="setDiceResult(5)">5</button>
+                        <button class="dice-btn" onclick="setDiceResult(6)">6</button>
+                    </div>
+                </div>
+                
+                <div id="combat-result" style="margin-top: 20px; padding: 15px; background: rgba(0,0,0,0.3); border-radius: 5px; display: none;"></div>
+            </div>
+        </div>
+
+        <!-- Modal de Inventário -->
+        <div class="modal" id="inventory-modal">
+            <div class="modal-content">
+                <span class="close-modal" onclick="closeModal('inventory-modal')">&times;</span>
+                <h3 style="color: var(--warning);">🎒 INVENTÁRIO - <span id="inventory-player-name">Jogador 1</span></h3>
+                <div id="inventory-details">
+                    <!-- Detalhes serão preenchidos por JavaScript -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal de Troca -->
+        <div class="modal" id="trade-modal">
+            <div class="modal-content">
+                <span class="close-modal" onclick="closeModal('trade-modal')">&times;</span>
+                <h3 style="color: var(--safe);">🔄 TROCA DE ITENS</h3>
+                <div id="trade-interface">
+                    <!-- Interface de troca será gerada por JavaScript -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== VARIÁVEIS GLOBAIS ====================
+        let gameState = {
+            round: 1,
+            dangerLevel: 35,
+            totalPlayers: 1,
+            currentPlayerIndex: 0,
+            players: [],
+            zombies: [],
+            items: [],
+            remedies: [],
+            noiseTiles: [],
+            totalZombies: 22,
+            totalItems: 26,
+            remainingRemedies: 4,
+            noiseCount: 5,
+            locationNames: {},
+            zombieNames: [
+                "Zumbis da Padaria",
+                "Cadáveres do Hospital",
+                "Mortos-Vivos do Shopping",
+                "Decompositos do Parque",
+                "Infectados da Escola",
+                "Carniçais da Delegacia"
+            ]
+        };
+
+        // ==================== SISTEMA DE SENHA ====================
+        function checkPassword() {
+            const password = document.getElementById('password-input').value.toUpperCase();
+            if (password === 'TWD') {
+                document.getElementById('password-screen').style.display = 'none';
+                document.getElementById('players-screen').style.display = 'flex';
+                document.getElementById('players-input').focus();
+            } else {
+                alert('Senha incorreta! Tente novamente.');
+                document.getElementById('password-input').value = '';
+                document.getElementById('password-input').classList.add('shake');
+                setTimeout(() => {
+                    document.getElementById('password-input').classList.remove('shake');
+                }, 500);
+            }
+        }
+
+        function askPlayerNames() {
+            const numPlayers = parseInt(document.getElementById('players-input').value);
+            
+            if (numPlayers < 1 || numPlayers > 6 || isNaN(numPlayers)) {
+                alert('Digite um número entre 1 e 6!');
+                return;
+            }
+            
+            gameState.totalPlayers = numPlayers;
+            
+            // Gerar inputs para nomes
+            const nameInputs = document.getElementById('player-name-inputs');
+            nameInputs.innerHTML = '';
+            
+            for (let i = 0; i < numPlayers; i++) {
+                const div = document.createElement('div');
+                div.innerHTML = `
+                    <p>Jogador ${i + 1}:</p>
+                    <input type="text" class="modal-input player-name-input" 
+                           placeholder="Nome do Jogador ${i + 1}" 
+                           value="Jogador ${i + 1}">
+                `;
+                nameInputs.appendChild(div);
+            }
+            
+            document.getElementById('players-screen').style.display = 'none';
+            document.getElementById('names-screen').style.display = 'flex';
+        }
+
+        function setPlayerNames() {
+            const nameInputs = document.querySelectorAll('.player-name-input');
+            const names = [];
+            
+            nameInputs.forEach(input => {
+                const name = input.value.trim();
+                names.push(name || `Jogador ${names.length + 1}`);
+            });
+            
+            // Salvar nomes
+            gameState.playerNames = names;
+            
+            // Iniciar jogo
+            document.getElementById('names-screen').style.display = 'none';
+            document.getElementById('game-container').style.display = 'block';
+            initializeGame();
+        }
+
+        // ==================== INICIALIZAÇÃO DO JOGO ====================
+        function initializeGame() {
+            // Inicializar jogadores com nomes
+            initializePlayers();
+            
+            // Gerar nomes dos locais
+            generateLocationNames();
+            
+            // Criar mapa e elementos
+            createMap();
+            generateInitialZombies();
+            generateInitialItems();
+            generateNoiseTiles();
+            
+            // Atualizar interface
+            updateDisplay();
+            updatePlayersInfo();
+            
+            // Mensagem inicial com emoção
+            const playerNames = gameState.players.map(p => p.name).join(', ');
+            logMessage('[SISTEMA] Jogo iniciado com sucesso!', 'system');
+            logMessage(`[NARRADOR] O ar está pesado... Um silêncio mortal paira sobre a cidade. ${playerNames}, vocês são os últimos sobreviventes. Cuidado com cada som, cada movimento... Os mortos não descansam.`, 'narrator');
+        }
+
+        function initializePlayers() {
+            gameState.players = [];
+            const colors = ['#3498db', '#9b59b6', '#e74c3c', '#2ecc71', '#f39c12', '#1abc9c'];
+            
+            for (let i = 0; i < gameState.totalPlayers; i++) {
+                let startX, startY;
+                switch(i) {
+                    case 0: startX = 0; startY = 0; break;
+                    case 1: startX = 7; startY = 0; break;
+                    case 2: startX = 0; startY = 7; break;
+                    case 3: startX = 7; startY = 7; break;
+                    case 4: startX = 3; startY = 3; break;
+                    case 5: startX = 4; startY = 4; break;
+                }
+                
+                const playerName = gameState.playerNames[i] || `Jogador ${i + 1}`;
+                
+                // MODIFICAÇÃO: Jogadores começam com arma de fogo
+                gameState.players.push({
+                    id: i + 1,
+                    name: playerName,
+                    x: startX,
+                    y: startY,
+                    lives: 3,
+                    energy: 3,
+                    hasGun: true, // TODOS começam com arma de fogo
+                    ammo: 0, // Mas sem munição inicial
+                    inventory: [
+                        { type: 'gun', name: '🔫 Pistola', canUse: true } // Arma já no inventário
+                    ],
+                    hasRemedy: false,
+                    color: colors[i],
+                    isAlive: true
+                });
+            }
+            
+            document.getElementById('total-players').textContent = gameState.totalPlayers;
+            document.getElementById('active-players').textContent = gameState.totalPlayers;
+        }
+
+        function generateLocationNames() {
+            // Gerar nomes únicos para cada quadrado
+            const locations = [
+                "Hospital Abandonado", "Padaria Sombria", "Escola Deserta", "Delegacia Arruinada",
+                "Shopping Fantasma", "Parque dos Mortos", "Posto de Gasolina", "Supermercado Saqueado",
+                "Farmácia Vazia", "Igreja Silenciosa", "Biblioteca em Chamas", "Estação de Ônibus",
+                "Edifício em Colapso", "Casa Assombrada", "Bar Bloqueado", "Loja de Armas",
+                "Banco Violado", "Cinema Escuro", "Hotel Maldito", "Garagem Selada",
+                "Escritório Vazio", "Depósito Secreto", "Cemitério", "Ponte Quebrada",
+                "Túnel Escuro", "Estádio Vazio", "Praça Central", "Morgue",
+                "Laboratório", "Torre de Água", "Antigo Teatro", "Casa de Máquinas",
+                "Galpão Industrial", "Mercado Negro", "Casa Segura", "Sótão Escuro",
+                "Porão Úmido", "Terraço Perigoso", "Corredor Escuro", "Sala de Caldeiras",
+                "Estúdio de TV", "Estação de Rádio", "Depósito de Lixo", "Canil",
+                "Viveiro Abandonado", "Oficina Mecânica", "Lavanderia", "Cozinha Industrial",
+                "Sala de Servidores", "Estacionamento", "Heliporto", "Doca de Carga",
+                "Templo Antigo", "Museu", "Aquário", "Zoológico",
+                "Cassino", "Boate", "Restaurante", "Café",
+                "Livraria", "Floricultura", "Joalheria", "Ourivesaria"
+            ];
+            
+            // Embaralhar locais
+            const shuffled = [...locations].sort(() => Math.random() - 0.5);
+            
+            // Atribuir a cada quadrado
+            let index = 0;
+            for (let y = 0; y < 8; y++) {
+                for (let x = 0; x < 8; x++) {
+                    gameState.locationNames[`${x},${y}`] = shuffled[index] || `Local ${x+1}-${y+1}`;
+                    index = (index + 1) % shuffled.length;
+                }
+            }
+        }
+
+        function createMap() {
+            const mapGrid = document.getElementById('map-grid');
+            mapGrid.innerHTML = '';
+            
+            for (let y = 0; y < 8; y++) {
+                for (let x = 0; x < 8; x++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'map-cell';
+                    cell.id = `cell-${x}-${y}`;
+                    cell.dataset.x = x;
+                    cell.dataset.y = y;
+                    
+                    // Coordenadas
+                    const coords = document.createElement('div');
+                    coords.className = 'cell-coords';
+                    coords.textContent = `${String.fromCharCode(65 + x)}${y + 1}`;
+                    coords.style.fontSize = '0.7rem';
+                    coords.style.opacity = '0.5';
+                    coords.style.position = 'absolute';
+                    coords.style.top = '2px';
+                    coords.style.left = '2px';
+                    cell.appendChild(coords);
+                    
+                    // Nome do local
+                    const location = document.createElement('div');
+                    location.className = 'location-name';
+                    location.textContent = gameState.locationNames[`${x},${y}`];
+                    cell.appendChild(location);
+                    
+                    mapGrid.appendChild(cell);
+                }
+            }
+            
+            updatePlayersPositions();
+        }
+
+        function generateInitialZombies() {
+            gameState.zombies = [];
+            const totalZombies = Math.floor(64 * 0.35);
+            gameState.totalZombies = totalZombies;
+            
+            for (let i = 0; i < totalZombies; i++) {
+                let x, y;
+                do {
+                    x = Math.floor(Math.random() * 8);
+                    y = Math.floor(Math.random() * 8);
+                } while (gameState.players.some(p => p.x === x && p.y === y) || 
+                         gameState.zombies.some(z => z.x === x && z.y === y));
+                
+                const rand = Math.random();
+                let energy;
+                if (rand < 0.45) energy = Math.floor(Math.random() * 2) + 1;
+                else if (rand < 0.80) energy = Math.floor(Math.random() * 2) + 3;
+                else energy = Math.floor(Math.random() * 2) + 5;
+                
+                // Atribuir nome aleatório ao zumbi
+                const zombieName = gameState.zombieNames[Math.floor(Math.random() * gameState.zombieNames.length)];
+                
+                gameState.zombies.push({ 
+                    x, y, 
+                    energy,
+                    name: zombieName
+                });
+            }
+        }
+
+        function generateInitialItems() {
+            gameState.items = [];
+            const totalItems = Math.floor(64 * 0.40);
+            gameState.totalItems = totalItems;
+            
+            // MODIFICAÇÃO: NÃO GERAR ARMAS (jogadores já começam com armas)
+            // Apenas munição e curativos
+            for (let i = 0; i < totalItems; i++) {
+                let x, y;
+                do {
+                    x = Math.floor(Math.random() * 8);
+                    y = Math.floor(Math.random() * 8);
+                } while (gameState.players.some(p => p.x === x && p.y === y) || 
+                         gameState.zombies.some(z => z.x === x && z.y === y) ||
+                         gameState.items.some(item => item.x === x && item.y === y));
+                
+                const type = Math.random() < 0.6 ? 'ammo' : 'bandage'; // 60% munição
+                gameState.items.push({ 
+                    x, y, 
+                    type, 
+                    amount: type === 'ammo' ? Math.floor(Math.random() * 3) + 1 : 1 
+                });
+            }
+        }
+
+        function generateNoiseTiles() {
+            gameState.noiseTiles = [];
+            for (let i = 0; i < 5; i++) {
+                let x, y;
+                do {
+                    x = Math.floor(Math.random() * 8);
+                    y = Math.floor(Math.random() * 8);
+                } while (gameState.noiseTiles.some(tile => tile.x === x && tile.y === y));
+                
+                gameState.noiseTiles.push({ x, y });
+            }
+            gameState.noiseCount = 5;
+        }
+
+        // ==================== SISTEMA DE JOGADORES ====================
+        function getCurrentPlayer() {
+            return gameState.players[gameState.currentPlayerIndex];
+        }
+
+        function updatePlayersInfo() {
+            const playersInfo = document.getElementById('players-info');
+            playersInfo.innerHTML = '';
+            
+            gameState.players.forEach((player, index) => {
+                const badge = document.createElement('div');
+                badge.className = `player-badge ${index === gameState.currentPlayerIndex ? 'active' : ''}`;
+                badge.style.background = player.color;
+                badge.innerHTML = `
+                    <span>👤 ${player.name}</span>
+                    <span>❤️${player.lives}</span>
+                    <span>⚔️${player.energy}</span>
+                    ${player.hasRemedy ? '💼' : ''}
+                    ${player.hasGun ? '🔫' : ''}
+                `;
+                playersInfo.appendChild(badge);
+            });
+        }
+
+        function updatePlayersPositions() {
+            document.querySelectorAll('.map-cell[class*="player"]').forEach(cell => {
+                cell.className = 'map-cell';
+                const coords = cell.querySelector('.cell-coords');
+                const location = cell.querySelector('.location-name');
+                cell.innerHTML = '';
+                if (coords) cell.appendChild(coords);
+                if (location) cell.appendChild(location);
+            });
+            
+            gameState.players.forEach((player) => {
+                if (!player.isAlive) return;
+                
+                const cell = document.getElementById(`cell-${player.x}-${player.y}`);
+                if (cell) {
+                    cell.classList.add(`player${player.id}`);
+                    const playerIcon = document.createElement('div');
+                    playerIcon.className = 'cell-content';
+                    playerIcon.textContent = '👤';
+                    playerIcon.style.color = player.color;
+                    cell.appendChild(playerIcon);
+                }
+            });
+        }
+
+        // ==================== MOVIMENTO ====================
+        function movePlayer(direction) {
+            const player = getCurrentPlayer();
+            if (!player.isAlive) return;
+            
+            let newX = player.x;
+            let newY = player.y;
+            
+            switch(direction) {
+                case 'up': newY--; break;
+                case 'down': newY++; break;
+                case 'left': newX--; break;
+                case 'right': newX++; break;
+                case 'up-left': newX--; newY--; break;
+                case 'up-right': newX++; newY--; break;
+                case 'down-left': newX--; newY++; break;
+                case 'down-right': newX++; newY++; break;
+            }
+            
+            if (newX >= 0 && newX < 8 && newY >= 0 && newY < 8) {
+                player.x = newX;
+                player.y = newY;
+                updatePlayersPositions();
+                checkTileEvents(player);
+                updateDisplay();
+                
+                // Mensagem do narrador com emoção
+                const locationName = gameState.locationNames[`${newX},${newY}`];
+                const messages = [
+                    `[NARRADOR] ${player.name} adentra ${locationName}... O silêncio é perturbador.`,
+                    `[NARRADOR] Em ${locationName}, ${player.name} sente um calafrio na espinha...`,
+                    `[NARRADOR] ${locationName}... um lugar que já foi seguro, agora apenas mais uma armadilha.`,
+                    `[NARRADOR] Os passos de ${player.name} ecoam em ${locationName}. Cuidado com os sons...`,
+                    `[NARRADOR] ${player.name} explora ${locationName}. Cada som pode ser o último.`
+                ];
+                logMessage(messages[Math.floor(Math.random() * messages.length)], 'narrator');
+            }
+        }
+
+        function checkTileEvents(player) {
+            const x = player.x;
+            const y = player.y;
+            
+            // Verificar barulho
+            const noiseIndex = gameState.noiseTiles.findIndex(tile => tile.x === x && tile.y === y);
+            if (noiseIndex !== -1) {
+                activateNoise(noiseIndex);
+            }
+            
+            // Verificar item
+            const itemIndex = gameState.items.findIndex(item => item.x === x && item.y === y);
+            if (itemIndex !== -1) {
+                collectItem(player, itemIndex);
+            }
+            
+            // Verificar remédio
+            const remedyIndex = gameState.remedies.findIndex(remedy => remedy.x === x && remedy.y === y);
+            if (remedyIndex !== -1) {
+                collectRemedy(player, remedyIndex);
+            }
+            
+            // Verificar zumbi
+            const zombieIndex = gameState.zombies.findIndex(zombie => zombie.x === x && zombie.y === y);
+            if (zombieIndex !== -1) {
+                const zombie = gameState.zombies[zombieIndex];
+                logMessage(`[SISTEMA] 🧟 ${player.name} encontrou ${zombie.name}! Energia: ${zombie.energy}`, 'danger');
+                
+                const combatMessages = [
+                    `[NARRADOR] DE REPENTE! ${zombie.name} surgem das sombras! LUTE OU FUJA!`,
+                    `[NARRADOR] CORRA! ${zombie.name} estão vindo em sua direção! Prepare-se!`,
+                    `[NARRADOR] Oh não... ${zombie.name} bloquearam a saída! É hora do combate!`,
+                    `[NARRADOR] Um gemido horrível... ${zombie.name} estão aqui! Enfrente-os!`
+                ];
+                logMessage(combatMessages[Math.floor(Math.random() * combatMessages.length)], 'narrator');
+            }
+        }
+
+        function activateNoise(index) {
+            const tile = gameState.noiseTiles[index];
+            logMessage(`[SISTEMA] 🔊 BARULHO ATIVADO! 10 novos zumbis apareceram!`, 'danger');
+            
+            const panicMessages = [
+                `[NARRADOR] UM BARULHÃO ENSURDECEDOR! Dezenas de zumbis estão vindo! FUJAM!`,
+                `[NARRADOR] O som atraiu uma HORDA! A situação ficou muito mais perigosa!`,
+                `[NARRADOR] Oh Deus... O barulho trouxe mais deles! Estamos cercados!`,
+                `[NARRADOR] O estrondo ecoou por toda a cidade... Agora eles sabem onde estamos!`
+            ];
+            logMessage(panicMessages[Math.floor(Math.random() * panicMessages.length)], 'narrator');
+            
+            gameState.noiseTiles.splice(index, 1);
+            gameState.noiseCount--;
+            
+            for (let i = 0; i < 10; i++) {
+                let x, y;
+                do {
+                    x = Math.floor(Math.random() * 8);
+                    y = Math.floor(Math.random() * 8);
+                } while (gameState.players.some(p => p.x === x && p.y === y) || 
+                         gameState.zombies.some(z => z.x === x && z.y === y));
+                
+                const zombieName = gameState.zombieNames[Math.floor(Math.random() * gameState.zombieNames.length)];
+                
+                gameState.zombies.push({ 
+                    x, y, 
+                    energy: Math.floor(Math.random() * 6) + 1,
+                    name: zombieName
+                });
+            }
+            
+            gameState.totalZombies += 10;
+            updateDisplay();
+        }
+
+        function collectItem(player, index) {
+            const item = gameState.items[index];
+            
+            if (player.inventory.length >= 6) {
+                logMessage(`[SISTEMA] ${player.name}: Inventário cheio! Descarte um item primeiro.`, 'system');
+                return;
+            }
+            
+            switch(item.type) {
+                case 'ammo':
+                    const newAmmo = Math.min(5 - player.ammo, item.amount);
+                    player.ammo += newAmmo;
+                    player.inventory.push({ 
+                        type: 'ammo', 
+                        name: `🔫 Munição (${newAmmo})`,
+                        amount: newAmmo,
+                        canUse: false
+                    });
+                    logMessage(`[SISTEMA] 🎁 ${player.name} encontrou ${newAmmo} de MUNIÇÃO!`, 'item');
+                    
+                    if (newAmmo > 0) {
+                        logMessage(`[NARRADOR] Munição! Cada bala é uma chance de sobreviver...`, 'narrator');
+                    }
+                    break;
+                    
+                case 'bandage':
+                    player.inventory.push({ 
+                        type: 'bandage', 
+                        name: '🩹 Curativo',
+                        effect: 'Cura 1 vida',
+                        canUse: true
+                    });
+                    logMessage(`[SISTEMA] 🎁 ${player.name} encontrou um CURATIVO!`, 'item');
+                    logMessage(`[NARRADOR] Um curativo... Em tempos como estes, isso vale mais que ouro.`, 'narrator');
+                    break;
+            }
+            
+            gameState.items.splice(index, 1);
+            gameState.totalItems--;
+            updateDisplay();
+            updatePlayersInfo();
+        }
+
+        function collectRemedy(player, index) {
+            const remedy = gameState.remedies[index];
+            player.hasRemedy = true;
+            player.inventory.push({ 
+                type: 'remedy', 
+                name: '🧪 Remédio',
+                special: 'Maleta (não ocupa espaço)',
+                canUse: false
+            });
+            
+            gameState.remedies.splice(index, 1);
+            gameState.remainingRemedies--;
+            
+            logMessage(`[SISTEMA] 🏆 ${player.name} ENCONTROU UM REMÉDIO!`, 'success');
+            
+            const remedyMessages = [
+                `[NARRADOR] INCRÍVEL! Um remédio! Estamos mais perto da cura!`,
+                `[NARRADOR] Isso é... Isso é esperança! Guarde com sua vida!`,
+                `[NARRADOR] O primeiro passo para salvar a humanidade! Cuidado com ele!`,
+                `[NARRADOR] Finalmente! Um sinal de que tudo isso pode acabar!`
+            ];
+            logMessage(remedyMessages[Math.floor(Math.random() * remedyMessages.length)], 'narrator');
+            
+            logMessage(`[NARRADOR] Restam ${gameState.remainingRemedies} remédios para encontrar. A esperança ainda vive...`, 'narrator');
+            
+            const totalRemediesCollected = gameState.players.reduce((total, p) => 
+                total + (p.hasRemedy ? 1 : 0), 0);
+            
+            if (totalRemediesCollected >= 4) {
+                endGame(true);
+            }
+            
+            updateDisplay();
+            updatePlayersInfo();
+        }
+
+        // ==================== SISTEMA DE TURNOS ====================
+        function nextPlayer() {
+            const player = getCurrentPlayer();
+            player.energy = 3;
+            
+            do {
+                gameState.currentPlayerIndex = (gameState.currentPlayerIndex + 1) % gameState.totalPlayers;
+            } while (!gameState.players[gameState.currentPlayerIndex].isAlive && 
+                     gameState.players.some(p => p.isAlive));
+            
+            if (gameState.currentPlayerIndex === 0) {
+                endRound();
+            }
+            
+            updateDisplay();
+            updatePlayersInfo();
+            
+            const nextPlayer = getCurrentPlayer();
+            logMessage(`[SISTEMA] Agora é a vez de ${nextPlayer.name}`, 'system');
+            logMessage(`[NARRADOR] ${nextPlayer.name}, sua vez... O que você fará?`, 'narrator');
+        }
+
+        function endRound() {
+            gameState.round++;
+            
+            if (gameState.dangerLevel < 60) {
+                gameState.dangerLevel = Math.min(60, gameState.dangerLevel + 3);
+                
+                const targetZombies = Math.floor(64 * (gameState.dangerLevel / 100));
+                const newZombies = targetZombies - gameState.totalZombies;
+                
+                for (let i = 0; i < newZombies; i++) {
+                    let x, y;
+                    do {
+                        x = Math.floor(Math.random() * 8);
+                        y = Math.floor(Math.random() * 8);
+                    } while (gameState.players.some(p => p.x === x && p.y === y) || 
+                             gameState.zombies.some(z => z.x === x && z.y === y));
+                    
+                    const zombieName = gameState.zombieNames[Math.floor(Math.random() * gameState.zombieNames.length)];
+                    
+                    gameState.zombies.push({ 
+                        x, y, 
+                        energy: Math.floor(Math.random() * 6) + 1,
+                        name: zombieName
+                    });
+                }
+                
+                gameState.totalZombies = targetZombies;
+            }
+            
+            // Gerar remédios
+            if ([4, 8, 12, 13].includes(gameState.round)) {
+                generateRemedy();
+            }
+            
+            // Gerar novos itens (apenas munição e curativos)
+            const targetItems = Math.floor(64 * 0.40);
+            if (gameState.totalItems < targetItems) {
+                const newItems = targetItems - gameState.totalItems;
+                for (let i = 0; i < newItems; i++) {
+                    let x, y;
+                    do {
+                        x = Math.floor(Math.random() * 8);
+                        y = Math.floor(Math.random() * 8);
+                    } while (gameState.players.some(p => p.x === x && p.y === y) || 
+                             gameState.zombies.some(z => z.x === x && z.y === y) ||
+                             gameState.items.some(item => item.x === x && item.y === y));
+                    
+                    const type = Math.random() < 0.6 ? 'ammo' : 'bandage';
+                    gameState.items.push({ 
+                        x, y, 
+                        type, 
+                        amount: type === 'ammo' ? Math.floor(Math.random() * 3) + 1 : 1 
+                    });
+                }
+                gameState.totalItems = targetItems;
+            }
+            
+            logMessage(`[SISTEMA] Rodada ${gameState.round} iniciada. Perigo: ${gameState.dangerLevel}%`, 'system');
+            
+            const roundMessages = [
+                `[NARRADOR] A noite cai... Os gemidos parecem mais próximos. Sobrevivam mais uma rodada.`,
+                `[NARRADOR] O perigo aumenta... Os mortos estão mais vorazes. Mantenham a calma.`,
+                `[NARRADOR] Outro day nesta cidade infernal... Cada respiração é uma vitória.`,
+                `[NARRADOR] A esperança mingu a... Mas ainda não acabou. Continuem.`
+            ];
+            logMessage(roundMessages[Math.floor(Math.random() * roundMessages.length)], 'narrator');
+        }
+
+        function generateRemedy() {
+            let x, y;
+            do {
+                x = Math.floor(Math.random() * 8);
+                y = Math.floor(Math.random() * 8);
+            } while (gameState.remedies.some(r => r.x === x && r.y === y) ||
+                     gameState.players.some(p => p.x === x && p.y === y));
+            
+            gameState.remedies.push({ x, y });
+            gameState.remainingRemedies++;
+            
+            const locationName = gameState.locationNames[`${x},${y}`];
+            logMessage(`[SISTEMA] 🧪 REMÉDIO apareceu em ${locationName}! (Rodada ${gameState.round})`, 'item');
+            logMessage(`[NARRADOR] Um novo remédio foi detectado em ${locationName}... Corram antes que seja tarde!`, 'narrator');
+        }
+
+        // ==================== COMBATE ====================
+        function startCombat() {
+            const player = getCurrentPlayer();
+            if (!player.isAlive) return;
+            
+            const x = player.x;
+            const y = player.y;
+            const zombieIndex = gameState.zombies.findIndex(z => z.x === x && z.y === y);
+            
+            if (zombieIndex === -1) {
+                logMessage('[SISTEMA] Não há inimigos neste quadrado.', 'system');
+                return;
+            }
+            
+            const zombie = gameState.zombies[zombieIndex];
+            document.getElementById('enemy-energy').textContent = zombie.energy;
+            document.getElementById('combat-player-name').textContent = player.name;
+            document.getElementById('combat-enemy-name').textContent = zombie.name;
+            document.getElementById('zombie-type-name').textContent = zombie.name;
+            
+            // Atualizar botão de arma de fogo
+            const firearmBtn = document.getElementById('firearm-btn');
+            if (player.hasGun && player.ammo > 0) {
+                firearmBtn.disabled = false;
+                firearmBtn.textContent = `🔫 ARMA DE FOGO (${player.ammo} munição)`;
+            } else {
+                firearmBtn.disabled = true;
+                firearmBtn.textContent = '🔫 ARMA DE FOGO (SEM MUNIÇÃO)';
+            }
+            
+            // Resetar
+            document.getElementById('combat-result').style.display = 'none';
+            
+            gameState.currentCombat = {
+                playerIndex: gameState.currentPlayerIndex,
+                zombieIndex: zombieIndex,
+                weapon: 'melee',
+                diceResult: null
+            };
+            
+            showModal('combat-modal');
+        }
+
+        function selectWeapon(weapon) {
+            if (!gameState.currentCombat) return;
+            
+            const player = gameState.players[gameState.currentCombat.playerIndex];
+            gameState.currentCombat.weapon = weapon;
+            
+            if (weapon === 'melee') {
+                document.getElementById('melee-btn').style.background = 'var(--warning)';
+                document.getElementById('firearm-btn').style.background = 'var(--dark-bg)';
+            } else {
+                if (player.hasGun && player.ammo > 0) {
+                    document.getElementById('firearm-btn').style.background = 'var(--blood-red)';
+                    document.getElementById('melee-btn').style.background = 'var(--dark-bg)';
+                }
+            }
+        }
+
+        function setDiceResult(value) {
+            if (!gameState.currentCombat) return;
+            
+            gameState.currentCombat.diceResult = value;
+            resolveCombat();
+        }
+
+        function resolveCombat() {
+            if (!gameState.currentCombat || !gameState.currentCombat.diceResult) {
+                logMessage('[SISTEMA] Selecione um resultado de dado primeiro!', 'system');
+                return;
+            }
+            
+            const player = gameState.players[gameState.currentCombat.playerIndex];
+            const zombie = gameState.zombies[gameState.currentCombat.zombieIndex];
+            const playerRoll = gameState.currentCombat.diceResult;
+            const weapon = gameState.currentCombat.weapon;
+            
+            let resultText = '';
+            let playerDamage = 0;
+            let zombieDamage = 0;
+            let combatSuccess = false;
+            
+            // MODIFICAÇÃO: NOVO SISTEMA DE COMBATE
+            if (weapon === 'melee') {
+                // Combate sem arma de fogo (Arma branca)
+                switch(playerRoll) {
+                    case 1: 
+                    case 2: 
+                        playerDamage = 1; 
+                        resultText = `Dado: ${playerRoll} → ${player.name} se machuca! -1 Energia`;
+                        break;
+                    case 3: 
+                    case 4: 
+                        resultText = `Dado: ${playerRoll} → O ataque falha! Nada acontece.`;
+                        break;
+                    case 5: 
+                    case 6: 
+                        zombieDamage = 1; 
+                        resultText = `Dado: ${playerRoll} → ACERTO! ${zombie.name} são feridos! -1 Energia`;
+                        combatSuccess = true;
+                        break;
+                }
+            } else {
+                // Combate com arma de fogo
+                if (player.ammo > 0) {
+                    // MODIFICAÇÃO: Remover munição do inventário
+                    removeAmmoFromInventory(player);
+                    
+                    switch(playerRoll) {
+                        case 1:
+                        case 2: 
+                            playerDamage = 1; 
+                            resultText = `Dado: ${playerRoll} → A bala ricocheteia! ${player.name} se fere! -1 Energia`;
+                            break;
+                        case 3: 
+                            resultText = `Dado: 3 → A bala erra! Que desperdício...`;
+                            break;
+                        case 4:
+                        case 5:
+                        case 6: 
+                            zombieDamage = 1; 
+                            resultText = `Dado: ${playerRoll} → ACERTO! A bala atinge ${zombie.name}! -1 Energia`;
+                            combatSuccess = true;
+                            break;
+                    }
+                } else {
+                    resultText = "Você não tem munição!";
+                }
+            }
+            
+            // Aplicar danos
+            player.energy -= playerDamage;
+            zombie.energy -= zombieDamage;
+            
+            // Verificar resultados
+            if (zombie.energy <= 0) {
+                gameState.zombies.splice(gameState.currentCombat.zombieIndex, 1);
+                gameState.totalZombies--;
+                resultText += '<br><br>💀 ZUMBI(S) DERROTADO(S)!';
+                
+                const victoryMessages = [
+                    `[NARRADOR] INCRÍVEL! ${player.name} derrotou ${zombie.name}! Um suspiro de alívio...`,
+                    `[NARRADOR] Ufa! ${zombie.name} foram eliminados! Mas há mais por aí...`,
+                    `[NARRADOR] A batalha foi vencida! ${player.name} sobreviveu... por enquanto.`,
+                    `[NARRADOR] Os mortos caíram! Mas o silêncio que segue é quase pior...`
+                ];
+                logMessage(victoryMessages[Math.floor(Math.random() * victoryMessages.length)], 'narrator');
+            } else if (player.energy <= 0) {
+                player.lives--;
+                player.energy = 3;
+                resultText += `<br><br>❤️ ${player.name} foi GRAVEMENTE FERIDO! -1 vida (${player.lives} restantes)`;
+                
+                const injuryMessages = [
+                    `[NARRADOR] NÃO! ${player.name} foi atingido! A situação é crítica!`,
+                    `[NARRADOR] Sangue... Muito sangue! ${player.name} precisa de ajuda!`,
+                    `[NARRADOR] Um golpe terrível! ${player.name} mal consegue se manter em pé!`,
+                    `[NARRADOR] Isso não vai terminar bem... ${player.name} está muito ferido!`
+                ];
+                logMessage(injuryMessages[Math.floor(Math.random() * injuryMessages.length)], 'narrator');
+                
+                if (player.lives <= 0) {
+                    player.isAlive = false;
+                    logMessage(`[SISTEMA] 💀 ${player.name} MORREU!`, 'danger');
+                    
+                    const deathMessages = [
+                        `[NARRADOR] ...E então houve silêncio. ${player.name} não se levantará novamente.`,
+                        `[NARRADOR] Tudo acabou para ${player.name}. Que descansem em paz...`,
+                        `[NARRADOR] Mais um nome para a lista dos perdidos. ${player.name}, descanse.`,
+                        `[NARRADOR] A luz se apagou nos olhos de ${player.name}. Adeus, amigo...`
+                    ];
+                    logMessage(deathMessages[Math.floor(Math.random() * deathMessages.length)], 'narrator');
+                    
+                    if (player.hasRemedy) {
+                        gameState.remedies.push({ x: player.x, y: player.y });
+                        gameState.remainingRemedies++;
+                        player.hasRemedy = false;
+                        player.inventory = player.inventory.filter(item => item.type !== 'remedy');
+                        logMessage(`[SISTEMA] O remédio foi deixado no local da morte.`, 'system');
+                    }
+                    
+                    const alivePlayers = gameState.players.filter(p => p.isAlive).length;
+                    document.getElementById('active-players').textContent = alivePlayers;
+                    
+                    if (alivePlayers === 0) {
+                        endGame(false);
+                    }
+                }
+            } else {
+                // Combate continua
+                resultText += `<br><br>⚔️ O COMBATE CONTINUA! ${zombie.name} ainda têm ${zombie.energy} energia.`;
+                
+                const continueMessages = [
+                    `[NARRADOR] A batalha ainda não acabou! ${zombie.name} ainda resistem!`,
+                    `[NARRADOR] Eles não param! ${player.name} precisa continuar lutando!`,
+                    `[NARRADOR] Round após round... A exaustão se instala.`,
+                    `[NARRADOR] Ninguém cede terreno! A luta é brutal!`
+                ];
+                logMessage(continueMessages[Math.floor(Math.random() * continueMessages.length)], 'narrator');
+            }
+            
+            // Mostrar resultado
+            document.getElementById('combat-result').innerHTML = resultText;
+            document.getElementById('combat-result').style.display = 'block';
+            
+            updateDisplay();
+            updatePlayersInfo();
+            
+            // Fechar modal se zumbi derrotado
+            if (zombie.energy <= 0) {
+                setTimeout(() => {
+                    closeModal('combat-modal');
+                    gameState.currentCombat = null;
+                    updateMapVisuals();
+                }, 3000);
+            }
+        }
+
+        // NOVA FUNÇÃO: Remover munição do inventário
+        function removeAmmoFromInventory(player) {
+            if (player.ammo > 0) {
+                player.ammo--;
+                
+                // Remover uma unidade de munição do inventário
+                const ammoIndex = player.inventory.findIndex(item => item.type === 'ammo');
+                if (ammoIndex !== -1) {
+                    const ammoItem = player.inventory[ammoIndex];
+                    ammoItem.amount--;
+                    ammoItem.name = `🔫 Munição (${ammoItem.amount})`;
+                    
+                    if (ammoItem.amount <= 0) {
+                        player.inventory.splice(ammoIndex, 1);
+                    }
+                }
+            }
+        }
+
+        // ==================== INVENTÁRIO ====================
+        function showInventory() {
+            const player = getCurrentPlayer();
+            const inventoryDiv = document.getElementById('inventory-details');
+            document.getElementById('inventory-player-name').textContent = player.name;
+            
+            let html = '<div style="margin: 20px 0;">';
+            
+            if (player.inventory.length === 0) {
+                html += '<p>Inventário vazio. Explore para encontrar itens!</p>';
+            } else {
+                html += '<ul style="list-style: none; padding: 0;">';
+                player.inventory.forEach((item, index) => {
+                    html += `<li style="padding: 10px; background: rgba(0,0,0,0.3); margin: 5px 0; border-radius: 5px; display: flex; justify-content: space-between; align-items: center;">
+                        <span>${item.name} ${item.amount ? `(${item.amount})` : ''}</span>
+                        ${item.canUse ? `<button onclick="useItem(${index})" style="padding: 5px 10px; background: var(--warning); border: none; cursor: pointer;">
+                            USAR
+                        </button>` : '<span style="opacity: 0.5;">(Automático)</span>'}
+                    </li>`;
+                });
+                html += '</ul>';
+            }
+            
+            html += `<p style="margin-top: 20px;"><strong>Status:</strong></p>`;
+            html += `<p>🔫 Arma: ${player.hasGun ? 'Sim' : 'Não'}</p>`;
+            html += `<p>🔫 Munição: ${player.ammo}/5</p>`;
+            html += `<p>💼 Remédio: ${player.hasRemedy ? 'Sim' : 'Não'}</p>`;
+            html += `<p>🎒 Inventário: ${player.inventory.length}/6 slots</p>`;
+            inventoryDiv.innerHTML = html;
+            showModal('inventory-modal');
+        }
+
+        function useItem(index) {
+            const player = getCurrentPlayer();
+            if (index >= player.inventory.length) return;
+            
+            const item = player.inventory[index];
+            
+            switch(item.type) {
+                case 'bandage':
+                    if (player.lives < 3) {
+                        player.lives++;
+                        player.inventory.splice(index, 1);
+                        logMessage(`[SISTEMA] ${player.name} usou curativo! +1 vida.`, 'success');
+                        logMessage(`[NARRADOR] O alívio é imediato! ${player.name} se sente renovado!`, 'narrator');
+                        updateDisplay();
+                        updatePlayersInfo();
+                        showInventory();
+                    } else {
+                        logMessage('[SISTEMA] Vida já está no máximo!', 'system');
+                    }
+                    break;
+                default:
+                    logMessage(`[SISTEMA] Este item não pode ser usado manualmente.`, 'system');
+            }
+        }
+
+        // ==================== SISTEMA DE TROCA ====================
+        function showTrade() {
+            const player = getCurrentPlayer();
+            const tradeDiv = document.getElementById('trade-interface');
+            
+            // Encontrar jogadores no mesmo quadrado
+            const playersInSameSquare = gameState.players.filter(p => 
+                p.isAlive && 
+                p.id !== player.id && 
+                p.x === player.x && 
+                p.y === player.y
+            );
+            
+            if (playersInSameSquare.length === 0) {
+                tradeDiv.innerHTML = '<p>❌ Não há outros jogadores neste quadrado para trocar itens.</p>';
+            } else {
+                let html = '<p>Jogadores no mesmo quadrado:</p>';
+                
+                playersInSameSquare.forEach(otherPlayer => {
+                    html += `
+                        <div class="trade-player">
+                            <h4>${otherPlayer.name}</h4>
+                            <p>Itens disponíveis:</p>
+                            <div class="trade-items">
+                                ${otherPlayer.inventory.length > 0 ? 
+                                    otherPlayer.inventory.map((item, index) => 
+                                        `<button class="trade-item-btn" onclick="requestTrade(${otherPlayer.id-1}, ${index})">
+                                            ${item.name}
+                                        </button>`
+                                    ).join('') : 
+                                    '<span style="opacity: 0.7;">(Inventário vazio)</span>'
+                                }
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                html += `
+                    <div class="trade-player">
+                        <h4>Seus itens (${player.name}):</h4>
+                        <div class="trade-items">
+                            ${player.inventory.length > 0 ? 
+                                player.inventory.map((item, index) => 
+                                    `<button class="trade-item-btn" onclick="offerItem(${index})">
+                                        ${item.name}
+                                    </button>`
+                                ).join('') : 
+                                '<span style="opacity: 0.7;">(Seu inventário está vazio)</span>'
+                            }
+                        </div>
+                    </div>
+                `;
+                
+                tradeDiv.innerHTML = html;
+            }
+            
+            showModal('trade-modal');
+        }
+
+        function requestTrade(playerIndex, itemIndex) {
+            const offeringPlayer = getCurrentPlayer();
+            const receivingPlayer = gameState.players[playerIndex];
+            
+            if (!offeringPlayer || !receivingPlayer) return;
+            
+            const item = receivingPlayer.inventory[itemIndex];
+            
+            if (offeringPlayer.inventory.length >= 6) {
+                logMessage(`[SISTEMA] Seu inventário está cheio! Libere espaço primeiro.`, 'system');
+                return;
+            }
+            
+            // Transferir item
+            receivingPlayer.inventory.splice(itemIndex, 1);
+            offeringPlayer.inventory.push(item);
+            
+            // Atualizar status especial
+            if (item.type === 'gun') {
+                receivingPlayer.hasGun = false;
+                offeringPlayer.hasGun = true;
+            } else if (item.type === 'ammo') {
+                receivingPlayer.ammo -= item.amount;
+                offeringPlayer.ammo += item.amount;
+            } else if (item.type === 'remedy') {
+                receivingPlayer.hasRemedy = false;
+                offeringPlayer.hasRemedy = true;
+            }
+            
+            logMessage(`[SISTEMA] ${offeringPlayer.name} recebeu ${item.name} de ${receivingPlayer.name}!`, 'item');
+            logMessage(`[NARRADOR] Uma troca justa... Cada item aumenta nossas chances.`, 'narrator');
+            
+            updateDisplay();
+            updatePlayersInfo();
+            showTrade(); // Atualizar modal
+        }
+
+        function offerItem(itemIndex) {
+            const offeringPlayer = getCurrentPlayer();
+            const item = offeringPlayer.inventory[itemIndex];
+            
+            // Encontrar jogadores no mesmo quadrado
+            const playersInSameSquare = gameState.players.filter(p => 
+                p.isAlive && 
+                p.id !== offeringPlayer.id && 
+                p.x === offeringPlayer.x && 
+                p.y === offeringPlayer.y
+            );
+            
+            if (playersInSameSquare.length === 0) return;
+            
+            // Oferecer para o primeiro jogador disponível
+            const receivingPlayer = playersInSameSquare[0];
+            
+            if (receivingPlayer.inventory.length >= 6) {
+                logMessage(`[SISTEMA] O inventário de ${receivingPlayer.name} está cheio!`, 'system');
+                return;
+            }
+            
+            // Transferir item
+            offeringPlayer.inventory.splice(itemIndex, 1);
+            receivingPlayer.inventory.push(item);
+            
+            // Atualizar status especial
+            if (item.type === 'gun') {
+                offeringPlayer.hasGun = false;
+                receivingPlayer.hasGun = true;
+            } else if (item.type === 'ammo') {
+                offeringPlayer.ammo -= item.amount;
+                receivingPlayer.ammo += item.amount;
+            } else if (item.type === 'remedy') {
+                offeringPlayer.hasRemedy = false;
+                receivingPlayer.hasRemedy = true;
+            }
+            
+            logMessage(`[SISTEMA] ${offeringPlayer.name} deu ${item.name} para ${receivingPlayer.name}!`, 'item');
+            logMessage(`[NARRADOR] A cooperação é nossa única chance... Boa escolha.`, 'narrator');
+            
+            updateDisplay();
+            updatePlayersInfo();
+            showTrade(); // Atualizar modal
+        }
+
+        // ==================== UTILITÁRIOS ====================
+        function updateDisplay() {
+            const player = getCurrentPlayer();
+            
+            document.getElementById('round-number').textContent = gameState.round;
+            document.getElementById('current-player').textContent = player.name;
+            document.getElementById('current-player-badge').textContent = player.name;
+            document.getElementById('next-player-number').textContent = player.name;
+            
+            document.getElementById('lives').textContent = player.lives;
+            document.getElementById('energy').textContent = player.energy;
+            document.getElementById('ammo').textContent = player.ammo;
+            document.getElementById('remedios').textContent = gameState.players.filter(p => p.hasRemedy).length;
+            document.getElementById('danger').textContent = gameState.dangerLevel;
+            document.getElementById('zombie-count').textContent = gameState.totalZombies;
+            document.getElementById('item-count').textContent = gameState.totalItems;
+            document.getElementById('remaining-remedios').textContent = gameState.remainingRemedies;
+            document.getElementById('noise-count').textContent = gameState.noiseCount;
+            
+            document.getElementById('player-position').textContent = 
+                `${String.fromCharCode(65 + player.x)}${player.y + 1}`;
+            
+            const locationName = gameState.locationNames[`${player.x},${player.y}`];
+            document.getElementById('location-name').textContent = locationName;
+            
+            const centerBtn = document.getElementById('center-btn');
+            if (centerBtn) {
+                centerBtn.style.background = player.color;
+                centerBtn.textContent = player.isAlive ? '👤' : '💀';
+            }
+            
+            // Atualizar inventário visual
+            updateInventoryVisual();
+            updateMapVisuals();
+        }
+
+        function updateInventoryVisual() {
+            const player = getCurrentPlayer();
+            const grid = document.getElementById('inventory-grid');
+            grid.innerHTML = '';
+            
+            for (let i = 0; i < 6; i++) {
+                const slot = document.createElement('div');
+                slot.className = `inventory-slot ${i >= player.inventory.length ? 'empty' : ''}`;
+                
+                if (i < player.inventory.length) {
+                    const item = player.inventory[i];
+                    slot.textContent = item.type === 'gun' ? '🔫' : 
+                                     item.type === 'ammo' ? '🔫' : 
+                                     item.type === 'bandage' ? '🩹' : 
+                                     item.type === 'remedy' ? '🧪' : '?';
+                    slot.title = item.name;
+                }
+                
+                grid.appendChild(slot);
+            }
+        }
+
+        function updateMapVisuals() {
+            // Limpar marcações
+            document.querySelectorAll('.map-cell').forEach(cell => {
+                if (!cell.classList.contains('player1') && 
+                    !cell.classList.contains('player2') &&
+                    !cell.classList.contains('player3') &&
+                    !cell.classList.contains('player4') &&
+                    !cell.classList.contains('player5') &&
+                    !cell.classList.contains('player6')) {
+                    cell.className = 'map-cell';
+                    const coords = cell.querySelector('.cell-coords');
+                    const location = cell.querySelector('.location-name');
+                    cell.innerHTML = '';
+                    if (coords) cell.appendChild(coords);
+                    if (location) cell.appendChild(location);
+                }
+            });
+            
+            // Marcar zumbis
+            gameState.zombies.forEach(zombie => {
+                const cell = document.getElementById(`cell-${zombie.x}-${zombie.y}`);
+                if (cell) {
+                    cell.classList.add('zombie');
+                    const zombieIcon = document.createElement('div');
+                    zombieIcon.className = 'cell-content';
+                    zombieIcon.textContent = '🧟';
+                    cell.appendChild(zombieIcon);
+                }
+            });
+            
+            // Marcar itens
+            gameState.items.forEach(item => {
+                const cell = document.getElementById(`cell-${item.x}-${item.y}`);
+                if (cell) {
+                    cell.classList.add('item');
+                    const itemIcon = document.createElement('div');
+                    itemIcon.className = 'cell-content';
+                    itemIcon.textContent = item.type === 'gun' ? '🔫' : 
+                                         item.type === 'ammo' ? '🔫' : 
+                                         item.type === 'bandage' ? '🩹' : '?';
+                    cell.appendChild(itemIcon);
+                }
+            });
+            
+            // Marcar remédios
+            gameState.remedies.forEach(remedy => {
+                const cell = document.getElementById(`cell-${remedy.x}-${remedy.y}`);
+                if (cell) {
+                    cell.classList.add('remedio');
+                    const remedyIcon = document.createElement('div');
+                    remedyIcon.className = 'cell-content';
+                    remedyIcon.textContent = '🧪';
+                    cell.appendChild(remedyIcon);
+                }
+            });
+            
+            // Marcar barulho
+            gameState.noiseTiles.forEach(tile => {
+                const cell = document.getElementById(`cell-${tile.x}-${tile.y}`);
+                if (cell) {
+                    cell.classList.add('barulho');
+                }
+            });
+            
+            // Re-adicionar jogadores
+            updatePlayersPositions();
+        }
+
+        function logMessage(message, type = 'system') {
+            const logDiv = document.getElementById('game-log');
+            const entry = document.createElement('div');
+            entry.className = `log-entry log-${type}`;
+            entry.textContent = message;
+            
+            logDiv.appendChild(entry);
+            logDiv.scrollTop = logDiv.scrollHeight;
+            
+            if (logDiv.children.length > 50) {
+                logDiv.removeChild(logDiv.firstChild);
+            }
+        }
+
+        function showModal(modalId) {
+            document.getElementById(modalId).style.display = 'flex';
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+        }
+
+        // ==================== FIM DE JOGO ====================
+        function endGame(victory) {
+            if (victory) {
+                logMessage('[SISTEMA] 🏆🏆🏆 VITÓRIA! 🏆🏆🏆', 'success');
+                logMessage('[NARRADOR] VOCÊS CONSEGUIRAM! Os 4 remédios estão nas mãos dos sobreviventes! A cura existe! A humanidade será salva! Este será o primeiro dia de uma nova era...', 'narrator');
+                showVictoryScreen();
+            } else {
+                logMessage('[SISTEMA] 💀💀💀 GAME OVER 💀💀💀', 'danger');
+                logMessage('[NARRADOR] O silêncio finalmente chegou... Nenhum sopro de vida resta. A cidade agora pertence aos mortos. Que este seja um aviso para aqueles que ainda resistem...', 'narrator');
+                showGameOverScreen();
+            }
+            
+            document.querySelectorAll('button').forEach(btn => btn.disabled = true);
+        }
+
+        function showVictoryScreen() {
+            const modal = document.createElement('div');
+            modal.className = 'modal-screen';
+            modal.style.display = 'flex';
+            modal.innerHTML = `
+                <div class="modal-container" style="text-align: center;">
+                    <h1 style="color: #4ade80;">🏆 VITÓRIA! 🏆</h1>
+                    <p style="font-size: 1.5rem; margin: 20px 0;">A humanidade será salva!</p>
+                    <p>Rodadas sobrevividas: ${gameState.round}</p>
+                    <p>Jogadores sobreviventes: ${gameState.players.filter(p => p.isAlive).length}/${gameState.totalPlayers}</p>
+                    <p>Zumbis derrotados: ${22 + 10 - gameState.totalZombies}</p>
+                    <p>Remédios encontrados: 4/4</p>
+                    <button onclick="location.reload()" class="modal-btn" style="margin-top: 20px;">
+                        JOGAR NOVAMENTE
+                    </button>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+
+        function showGameOverScreen() {
+            const modal = document.createElement('div');
+            modal.className = 'modal-screen';
+            modal.style.display = 'flex';
+            modal.innerHTML = `
+                <div class="modal-container" style="text-align: center;">
+                    <h1 style="color: var(--blood-red);">💀 GAME OVER 💀</h1>
+                    <p style="font-size: 1.5rem; margin: 20px 0;">A infecção venceu</p>
+                    <p>Rodadas sobrevividas: ${gameState.round}</p>
+                    <p>Remédios encontrados: ${4 - gameState.remainingRemedies}/4</p>
+                    <p>Jogadores mortos: ${gameState.totalPlayers}</p>
+                    <button onclick="location.reload()" class="modal-btn" style="margin-top: 20px;">
+                        TENTAR NOVAMENTE
+                    </button>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+
+        // ==================== INICIALIZAÇÃO ====================
+        window.onload = function() {
+            document.getElementById('password-input').focus();
+            
+            document.getElementById('password-input').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') checkPassword();
+            });
+            
+            document.getElementById('players-input').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') askPlayerNames();
+            });
+            
+            document.addEventListener('keydown', function(e) {
+                if (document.getElementById('password-screen').style.display !== 'none' ||
+                    document.getElementById('players-screen').style.display !== 'none' ||
+                    document.getElementById('names-screen').style.display !== 'none') return;
+                
+                switch(e.key) {
+                    case 'ArrowUp': e.preventDefault(); movePlayer('up'); break;
+                    case 'ArrowDown': e.preventDefault(); movePlayer('down'); break;
+                    case 'ArrowLeft': e.preventDefault(); movePlayer('left'); break;
+                    case 'ArrowRight': e.preventDefault(); movePlayer('right'); break;
+                    case 'n': e.preventDefault(); nextPlayer(); break;
+                    case 'c': e.preventDefault(); startCombat(); break;
+                    case 'i': e.preventDefault(); showInventory(); break;
+                    case 't': e.preventDefault(); showTrade(); break;
+                }
+            });
+        };
+    </script>
+</body>
+</html>
